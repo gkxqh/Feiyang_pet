@@ -41,6 +41,45 @@ class ChatMessage {
   String toString() => '${role.name}: $content';
 }
 
+/// 把发送给 chat 插件的历史规范化为严格 `system? / user / assistant / ... / user` 交替：
+/// - 连续同角色消息合并（例如上一轮失败/出错后留下的 user 消息 + 本轮新 user 消息）；
+/// - 连续重复的 user 重试内容去重合并为一条；
+/// - 空内容消息丢弃，开头孤立的 assistant 丢弃；只保留开头的 system 提示。
+/// 插件端（Gemma 等）的聊天模板要求角色严格交替，否则会直接渲染失败。
+List<ChatMessage> normalizeAlternatingChatMessages(List<ChatMessage> messages) {
+  final leadingSystem = <ChatMessage>[];
+  final out = <ChatMessage>[];
+  for (final message in messages) {
+    final content = message.content;
+    final hasContent = content.trim().isNotEmpty;
+    if (message.role == ChatRole.system) {
+      if (hasContent) {
+        if (out.isEmpty) {
+          leadingSystem.add(
+            leadingSystem.isEmpty
+                ? message
+                : ChatMessage.system('${leadingSystem.last.content}\n\n${content.trim()}'),
+          );
+        }
+      }
+      continue;
+    }
+    if (!hasContent) continue;
+    if (out.isEmpty && message.role == ChatRole.assistant) continue;
+    if (out.isNotEmpty && out.last.role == message.role) {
+      final previous = out.last;
+      final merged =
+          previous.content.trim() == content.trim()
+          ? previous.content
+          : '${previous.content.trim()}\n\n${content.trim()}';
+      out[out.length - 1] = ChatMessage(role: message.role, content: merged);
+    } else {
+      out.add(message);
+    }
+  }
+  return <ChatMessage>[...leadingSystem, ...out];
+}
+
 /// `chat_done.usage`（如 `{"promptTokens":12,"completionTokens":34}`）。
 class ChatUsage {
   const ChatUsage({this.promptTokens, this.completionTokens});
@@ -1042,8 +1081,9 @@ class ChatService extends ChangeNotifier {
     if (_disposed || _inFlightId != null || handle == null || !_ready) {
       return false;
     }
+    final normalized = normalizeAlternatingChatMessages(messages);
     final id = _nextRequestId();
-    _lastMessages = List<ChatMessage>.unmodifiable(messages);
+    _lastMessages = List<ChatMessage>.unmodifiable(normalized);
     _lastParams = Map<String, Object?>.unmodifiable(params);
     _inFlightId = id;
     _cancelRequested = false;
@@ -1064,7 +1104,7 @@ class ChatService extends ChangeNotifier {
     final payload = <String, Object?>{
       'event': 'chat',
       'id': id,
-      'messages': [for (final message in messages) message.toJson()],
+      'messages': [for (final message in normalized) message.toJson()],
       if (params.isNotEmpty) 'params': params,
     };
     final gen = _generation;

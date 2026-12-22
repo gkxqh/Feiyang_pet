@@ -561,6 +561,47 @@ void main() {
       expect(h.service.entries.last.content, '成功');
     });
 
+    test('上一轮失败后再发相同问题：连续 user 合并去重，模板历史保持严格交替', () async {
+      final h = await _createHarness();
+      await _startReady(h);
+      final proc = h.lastProcess;
+      expect(h.service.sendUserMessage('今天天气怎么样'), isTrue);
+      final first = proc.written.single;
+      proc.emit({
+        'event': 'error',
+        'id': first['id'],
+        'message': '生成失败：模板渲染失败',
+      });
+      await waitUntil(() => !h.service.isGenerating);
+      expect(h.service.entries.last.isError, isTrue);
+
+      // 失败气泡不会进入历史，直接再发会在原始列表里出现两条连续 user；
+      // 规范化后应合并为单条 user，角色保持 system / user。
+      expect(h.service.sendUserMessage('今天天气怎么样'), isTrue);
+      final second = proc.written.last;
+      final messages = (second['messages']! as List).cast<Map<String, Object?>>();
+      expect(messages.map((m) => m['role']).toList(), ['system', 'user']);
+      expect(messages.last['content'], '今天天气怎么样');
+
+      proc.emit({'event': 'delta', 'id': second['id'], 'text': '今天晴'});
+      proc.emit({'event': 'chat_done', 'id': second['id']});
+      await waitUntil(() => !h.service.isGenerating);
+
+      // 之后再发不同问题：正常交替历史原样保留 system / user / assistant / user。
+      expect(h.service.sendUserMessage('明天呢'), isTrue);
+      final third = proc.written.last;
+      final msgs3 = (third['messages']! as List).cast<Map<String, Object?>>();
+      expect(msgs3.map((m) => m['role']).toList(), [
+        'system',
+        'user',
+        'assistant',
+        'user',
+      ]);
+      expect(msgs3.last['content'], '明天呢');
+      proc.emit({'event': 'chat_done', 'id': third['id']});
+      await waitUntil(() => !h.service.isGenerating);
+    });
+
     test('cancel 发送 cancel 并等待 chat_done cancelled', () async {
       final h = await _createHarness();
       await _startReady(h);
