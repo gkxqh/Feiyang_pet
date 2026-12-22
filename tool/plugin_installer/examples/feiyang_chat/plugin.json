@@ -1,0 +1,24 @@
+{
+  "protocolVersion": 1,
+  "id": "feiyang_chat",
+  "name": "飞扬娘本地聊天",
+  "version": "0.6.0",
+  "description": "飞扬娘本地聊天插件（双模式）：遵循插件协议 v1 的 capabilities:[\"chat\"] 常驻对话服务，同时保留独立窗口动作回退以兼容当前宿主。Gemma 4 E4B / Gemma 3 4B / Gemma 3 1B，Vulkan/CPU 自动回退、图片、自定义性格、流式逐字回复与双回车发送；模型与运行时按需下载，对话在本机推理。",
+  "author": "Mrwaaaang",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/Mrwaaaang/Feiyang_pet",
+  "platforms": {
+    "windows-x64": {
+      "entry": "feiyang_chat_bridge.exe",
+      "entryArgs": []
+    }
+  },
+  "capabilities": ["chat"],
+  "actions": [
+    {
+      "id": "open_chat",
+      "title": "打开本地聊天",
+      "accepts": ["*"]
+    }
+  ]
+}

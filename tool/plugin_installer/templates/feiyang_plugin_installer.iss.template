@@ -1,0 +1,82 @@
+; 飞扬娘通用插件安装器模板（Inno Setup 6）
+; 由 build_plugin_installer.ps1 根据 plugin.json / installer.json 填充 @@...@@ 占位符后编译。
+; 不要把本模板直接交给 ISCC；请使用构建脚本。
+
+#define PluginId "@@PLUGIN_ID@@"
+#define PluginName "@@PLUGIN_NAME@@"
+#define PluginVersion "@@PLUGIN_VERSION@@"
+#define PluginPublisher "@@PLUGIN_AUTHOR@@"
+#define PluginUrl "@@PLUGIN_URL@@"
+#define PluginGuid "@@PLUGIN_GUID@@"
+#define PluginAppId "{{" + PluginGuid + "}"
+#define PayloadDir "@@PAYLOAD_DIR@@"
+#define OutputDir "@@OUTPUT_DIR@@"
+#define OutputBase "@@OUTPUT_BASE@@"
+#define SetupIcon "@@ICON_PATH@@"
+#define LicensePath "@@LICENSE_PATH@@"
+#define ArchAllowed "@@ARCH_ALLOWED@@"
+#define ArchMode "@@ARCH_MODE@@"
+#define ShortcutRelative "@@SHORTCUT_RELATIVE@@"
+#define ShortcutWorkingDir "@@SHORTCUT_WORKING_DIR@@"
+#define ShortcutName "@@SHORTCUT_NAME@@"
+#define HasShortcut @@HAS_SHORTCUT@@
+#define HasLicense @@HAS_LICENSE@@
+
+[Setup]
+AppId={#PluginAppId}
+AppName={#PluginName}
+AppVersion={#PluginVersion}
+AppPublisher={#PluginPublisher}
+AppPublisherURL={#PluginUrl}
+AppSupportURL={#PluginUrl}
+AppUpdatesURL={#PluginUrl}/releases
+VersionInfoVersion=@@VERSION4@@
+VersionInfoProductVersion=@@VERSION4@@
+VersionInfoCompany={#PluginPublisher}
+VersionInfoDescription={#PluginName} 插件安装程序
+VersionInfoProductName={#PluginName}
+; 飞扬娘宿主固定扫描 %APPDATA%\feiyang\Feiyang Pet\plugins\<plugin id>\plugin.json。
+DefaultDirName={userappdata}\feiyang\Feiyang Pet\plugins\{#PluginId}
+DisableDirPage=yes
+DefaultGroupName={#ShortcutName}
+DisableProgramGroupPage=yes
+UninstallDisplayName={#PluginName} {#PluginVersion}
+UninstallDisplayIcon={app}\_plugin_icon.ico
+; 插件全部位于用户数据目录：仅当前用户安装，不申请管理员权限。
+PrivilegesRequired=lowest
+ArchitecturesAllowed={#ArchAllowed}
+ArchitecturesInstallIn64BitMode={#ArchMode}
+MinVersion=10.0
+OutputDir={#OutputDir}
+OutputBaseFilename={#OutputBase}
+SetupIconFile={#SetupIcon}
+#if HasLicense == 1
+LicenseFile={#LicensePath}
+#endif
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+RestartApplications=no
+
+[Languages]
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
+
+#if HasShortcut == 1
+[Tasks]
+Name: "startmenu"; Description: "创建开始菜单快捷方式"; GroupDescription: "快捷方式："; Flags: checkedonce
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式："; Flags: unchecked
+#endif
+
+[Files]
+Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SetupIcon}"; DestDir: "{app}"; DestName: "_plugin_icon.ico"; Flags: ignoreversion
+
+#if HasShortcut == 1
+[Icons]
+Name: "{group}\{#ShortcutName}"; Filename: "{app}\{#ShortcutRelative}"; WorkingDir: "{app}\{#ShortcutWorkingDir}"; Tasks: startmenu
+Name: "{group}\卸载 {#PluginName}"; Filename: "{uninstallexe}"; Tasks: startmenu
+Name: "{autodesktop}\{#ShortcutName}"; Filename: "{app}\{#ShortcutRelative}"; WorkingDir: "{app}\{#ShortcutWorkingDir}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#ShortcutRelative}"; Description: "启动 {#ShortcutName}"; WorkingDir: "{app}\{#ShortcutWorkingDir}"; Flags: nowait postinstall skipifsilent
+#endif

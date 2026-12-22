@@ -416,6 +416,8 @@ FeiyangPet-Plugin-CsmarkRemover-v0.1.0-windows-x64.zip
 **纯内容包例外**(`skin` 且无进程入口):直接压缩 `<id>/` 目录即可,无需构建脚本与 PE 校验,
 可用平台中立命名 `FeiyangPet-Plugin-<Name>-v<ver>.zip`(详见「皮肤能力」与开发指南 7.2)。
 
+仓库另提供可选的**通用插件安装器生成框架** `tool/plugin_installer/`：读取任意符合本协议的 `plugin.json`（以及可选的 `installer.json` 快捷方式信息），生成当前用户安装程序，自动装到 `<plugins>\<id>\`、按插件 id 使用稳定 AppId，并按 `platforms` 生成对应架构限制。它是纯工具，不改变本协议、宿主或插件格式；用法、真实聊天插件示例与边界见 `tool/plugin_installer/README.md`。
+
 ## 宿主侧实现索引
 
 | 逻辑 | 位置 |
