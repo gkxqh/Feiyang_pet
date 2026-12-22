@@ -85,6 +85,13 @@ class WeeklyTimetableGrid extends StatelessWidget {
       final isToday = isTodayColumn(date, day);
       final entries = <({ScheduledCourse course, CourseMeeting meeting})>[];
       for (final course in _coursesForDay(day)) {
+        if (schedule.shouldHideEndedCourse(
+          course,
+          now: now,
+          viewingWeek: schedule.currentWeek,
+        )) {
+          continue;
+        }
         for (final meeting in schedule.meetingsFor(course, day)) {
           entries.add((course: course, meeting: meeting));
         }

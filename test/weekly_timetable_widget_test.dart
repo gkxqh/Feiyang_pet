@@ -76,8 +76,11 @@ void main() {
           ],
         ),
       ]);
-      // 固定为第 1 周，避免测试初始化时被内置校历自动切到当前教学周。
-      await schedule.setSemesterStartDate(DateTime.now());
+      // 固定为第 1 周，并把开学日期放在下周：避免测试课程（仅第 1 周周一）在当天不是周一时
+      // 被“已结课隐藏”规则隐藏，同时避免被内置校历自动切到当前教学周。
+      await schedule.setSemesterStartDate(
+        DateTime.now().add(const Duration(days: 7)),
+      );
 
       await tester.pumpWidget(
         MultiProvider(

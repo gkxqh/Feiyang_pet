@@ -170,6 +170,21 @@ class ScheduleProvider extends ChangeNotifier {
           )
           .toList();
 
+  /// 当前自动教学周的课表是否应隐藏已结课课程：
+  /// - 只影响「当前教学周」视图；用户回看历史周时仍保留当时课程。
+  /// - 以真实日期判断：最后一节课当天仍显示，次日起（即使还在同一教学周）隐藏。
+  /// - 未设置开学日期或课程没有教学周时无法判断，保持原样。
+  bool shouldHideEndedCourse(
+    ScheduledCourse course, {
+    required DateTime now,
+    required int viewingWeek,
+  }) {
+    final start = _semesterStartDate;
+    if (start == null) return false;
+    if (viewingWeek != teachingWeekOf(start, now)) return false;
+    return course.hasEndedBy(now, start);
+  }
+
   int _clampWeek(int week) => week.clamp(1, maxSelectableWeek).toInt();
 
   static bool _isBeforeStartDate(DateTime startDate, DateTime date) {
